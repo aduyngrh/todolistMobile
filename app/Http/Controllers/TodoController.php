@@ -180,43 +180,34 @@ class TodoController extends Controller
     {
         $todo = Todo::findOrFail($id);
         Gate::authorize('update', $todo);
-        $request->validate([
+        $data = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
+            'category' => 'sometimes|required|string|max:100',
+            'due_date' => 'nullable|date',
+            'reminder_at' => 'nullable|date',
+            'priority' => 'sometimes|required|string|in:High,Medium,Low',
+            'completed' => 'sometimes|required|boolean',
+            'planner_date' => 'sometimes|required|date_format:Y-m-d',
         ]);
-        if ($request->has('title')) {
-            $todo->title = $request->title;
-        }
-        if ($request->has('description')) {
-            $todo->description = $request->description;
-        }
+        $plannerDate = $data['planner_date'] ?? null;
+        unset($data['planner_date'], $data['image']);
+
         if ($request->hasFile('image')) {
-            $todo->image_path = $request->file('image')->store('todo-images', 'public');
+            $data['image_path'] = $request->file('image')->store('todo-images', 'public');
         }
-        if ($request->has('category')) {
-            $todo->category = $request->category;
-        }
-        if ($request->has('due_date')) {
-            $todo->due_date = $request->due_date;
-        }
-        if ($request->has('reminder_at')) {
-            $todo->reminder_at = $request->reminder_at;
-        }
-        if ($request->has('priority')) {
-            $todo->priority = $request->priority;
-        }
-        if ($request->has('completed')) {
-            $todo->completed = $request->boolean('completed');
-        }
-        if (! $request->has('title') && ! $request->has('description') && ! $request->has('category') && ! $request->has('completed') && ! $request->has('due_date') && ! $request->has('reminder_at') && ! $request->has('priority')) {
-            $todo->completed = ! $todo->completed;
-        }
-        $todo->save();
+
+        $todo->update($data);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json(['success' => true, 'todo' => $todo]);
         }
 
-        return redirect()->route('todos.index')->with('success', 'Tugas berhasil diperbarui.');
+        return ($plannerDate
+            ? redirect()->route('todos.planner', ['date' => $plannerDate])
+            : redirect()->route('todos.index'))
+            ->with('success', 'Tugas berhasil diperbarui.');
     }
 
     public function renameCategory(Request $request)

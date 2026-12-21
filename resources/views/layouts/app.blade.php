@@ -64,9 +64,10 @@
                     toast.className = `pointer-events-auto flex items-center gap-3 rounded-2xl border ${borderColor} bg-white/95 dark:bg-[#181f2c]/95 px-5 py-3.5 text-sm font-bold text-slate-800 dark:text-white shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-y-0`;
                     toast.innerHTML = `
                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${iconBg} text-base font-black" aria-hidden="true">${icon}</span>
-                        <span>${message}</span>
+                        <span data-toast-message></span>
                         <button type="button" onclick="this.parentElement.remove()" class="ml-2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 text-lg font-bold" aria-label="Tutup">×</button>
                     `;
+                    toast.querySelector('[data-toast-message]').textContent = message;
                     container.appendChild(toast);
                     setTimeout(() => {
                         toast.style.opacity = '0';
