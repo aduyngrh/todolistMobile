@@ -38,12 +38,15 @@
                                     <span class="h-3 w-3 rounded-full {{ $todo->completed ? 'bg-emerald-500' : ($todo->priority === 'High' ? 'bg-rose-500' : 'bg-slate-400') }}"></span>
                                     <h3 class="truncate font-bold {{ $todo->completed ? 'text-gray-400 line-through' : 'text-gray-900 dark:text-white' }}">{{ $todo->title }}</h3>
                                 </div>
-                                <p class="mt-2 text-sm text-gray-500">{{ $todo->start_time ? substr($todo->start_time, 0, 5) : 'Tanpa jam' }}{{ $todo->end_time ? ' – '.substr($todo->end_time, 0, 5) : '' }} · {{ $todo->category }} · {{ $todo->priority }}</p>
+                                <p class="mt-2 text-sm text-gray-500">{{ $todo->category }} · {{ $todo->priority }}</p>
                                 @if($todo->reminder_at)
                                     <p class="mt-1 text-xs font-semibold text-slate-500">Pengingat: {{ $todo->reminder_at->format('d M Y H:i') }}</p>
                                 @endif
                             </div>
-                            <form method="POST" action="{{ route('todos.update', $todo) }}">@csrf @method('PATCH')
+                            <form method="POST" action="{{ route('todos.update', $todo) }}">
+                                @csrf @method('PATCH')
+                                <input type="hidden" name="completed" value="{{ $todo->completed ? 0 : 1 }}">
+                                <input type="hidden" name="planner_date" value="{{ $plannerDate->toDateString() }}">
                                 <button type="submit" class="rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-700 hover:text-white">{{ $todo->completed ? 'Buka lagi' : 'Tandai selesai' }}</button>
                             </form>
                         </div>

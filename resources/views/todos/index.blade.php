@@ -47,7 +47,7 @@
         <!-- Board Top Bar -->
         <header class="sticky top-16 z-30 border-b border-slate-200/90 dark:border-slate-800 bg-white/80 dark:bg-[#172033]/90 backdrop-blur-md px-4 py-3 sm:px-6 shadow-sm">
             <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                
+
                 <!-- Left: Title & Count -->
                 <div class="flex items-center gap-3">
                     <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400 text-lg shadow-sm">📋</span>
@@ -76,7 +76,7 @@
                     @endphp
                     <div class="trello-column w-72 sm:w-80 flex-shrink-0 rounded-2xl p-3 shadow-md border border-slate-200 dark:border-slate-800/80 bg-slate-200/80 dark:bg-[#181f2c] flex flex-col max-h-[calc(100vh-170px)]"
                          data-category="{{ $categoryName }}" data-custom-list="false">
-                        
+
                         <!-- Column Header -->
                         <div class="column-drag-handle flex items-center justify-between px-2 py-1.5 mb-2 cursor-grab active:cursor-grabbing">
                             <div class="flex items-center gap-2 truncate">
@@ -88,14 +88,14 @@
                                 <span class="text-xs font-bold text-slate-600 dark:text-slate-400 bg-white/70 dark:bg-slate-800 px-2 py-0.5 rounded-md count-badge border border-slate-200/60 dark:border-slate-700">
                                     {{ $categoryTodos->count() }}
                                 </span>
-                                
+
                                 <!-- Column Titik 3 Button (List Menu) -->
                                 <div class="relative inline-block text-left">
                                     <button type="button" onclick="toggleColumnMenu(event, this)"
                                             class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-300/60 dark:hover:bg-slate-700/60 rounded-lg p-1 transition" title="Menu list">
                                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z"/></svg>
                                     </button>
-                                    
+
                                     <!-- Column Dropdown Menu -->
                                     <div class="column-menu-dropdown hidden absolute right-0 z-40 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-800 text-xs">
                                         <button type="button" onclick="openRenameListModal('{{ addslashes($categoryName) }}')"
@@ -175,6 +175,7 @@
                 </div>
 
             </div>
+            {{ $todos->links() }}
         </main>
 
         <!-- Archived Tasks Bottom Drawer (Collapsible) -->
@@ -377,7 +378,7 @@
 
     <!-- Hidden Global Forms for Card Operations -->
     <form id="global-delete-card-form" method="POST" class="hidden">@csrf @method('DELETE')</form>
-    <form id="global-toggle-complete-form" method="POST" class="hidden">@csrf @method('PATCH')</form>
+    <form id="global-toggle-complete-form" method="POST" class="hidden">@csrf @method('PATCH')<input type="hidden" name="completed"></form>
     <form id="global-archive-card-form" method="POST" class="hidden">@csrf @method('PATCH')</form>
 
     <!-- Card Options Modal (Popup Card when clicking titik 3 on card) -->
@@ -653,6 +654,7 @@
             if (!currentActiveCard) return;
             const cardId = currentActiveCard.dataset.id;
             const form = document.getElementById('global-toggle-complete-form');
+            form.elements.completed.value = currentActiveCard.dataset.completed === '1' ? '0' : '1';
             form.action = `/todos/${cardId}`;
             form.submit();
         }
@@ -717,6 +719,7 @@
                 if (card) {
                     const titleEl = card.querySelector('.card-title');
                     if (titleEl) titleEl.textContent = newTitle;
+                     card.dataset.title = newTitle;
                 }
                 document.getElementById('rename-card-modal').classList.add('hidden');
             }).catch(err => {
@@ -865,9 +868,9 @@
         function createNewEmptyColumnDOM(listTitle) {
             const container = document.getElementById('board-columns-container');
             const addListContainer = document.getElementById('add-list-container');
-            
+
             // Check if column already exists
-            if (document.querySelector(`.trello-column[data-category="${listTitle}"]`)) {
+            if (Array.from(container.querySelectorAll('.trello-column')).some(column => column.dataset.category === listTitle)) {
                 return;
             }
 
@@ -876,12 +879,11 @@
             col.setAttribute('data-category', listTitle);
             col.setAttribute('data-custom-list', 'true');
 
-            const escapedTitle = listTitle.replace(/"/g, '&quot;');
             col.innerHTML = `
                 <div class="column-drag-handle flex items-center justify-between px-2 py-1.5 mb-2 cursor-grab active:cursor-grabbing">
                     <div class="flex items-center gap-2 truncate">
                         <h2 class="column-name text-sm font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-100 truncate">
-                            ${escapedTitle}
+
                         </h2>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
@@ -892,18 +894,18 @@
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z"/></svg>
                             </button>
                             <div class="column-menu-dropdown hidden absolute right-0 z-40 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-800 text-xs">
-                                <button type="button" onclick="openRenameListModal('${escapedTitle}')"
+                                <button type="button" data-list-action="rename"
                                         class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700/70 transition">
                                     <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                     <span>Edit Nama List</span>
                                 </button>
-                                <button type="button" onclick="quickAddCard('${escapedTitle}')"
+                                <button type="button" data-list-action="add"
                                         class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700/70 transition">
                                     <svg class="w-3.5 h-3.5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                                     <span>Tambah Kartu</span>
                                 </button>
                                 <div class="my-1 border-t border-slate-100 dark:border-slate-700"></div>
-                                <button type="button" onclick="confirmDeleteList('${escapedTitle}')"
+                                <button type="button" data-list-action="delete"
                                         class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition">
                                     <svg class="w-3.5 h-3.5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                     <span>Hapus List</span>
@@ -913,18 +915,18 @@
                     </div>
                 </div>
                 <div class="sortable-list list-scrollbar flex-1 overflow-y-auto space-y-2.5 px-0.5 py-1 min-h-[60px]"
-                     data-column-type="category" data-column-val="${escapedTitle}">
+                     data-column-type="category" data-column-val="">
                     <div class="empty-placeholder text-center py-8 text-xs text-slate-400 dark:text-slate-500 border border-dashed border-slate-300 dark:border-slate-700/60 rounded-xl">
                         Belum ada kartu di list ini.
                     </div>
                 </div>
                 <div class="pt-2 mt-2 border-t border-slate-300/60 dark:border-slate-700/60 flex items-center justify-between">
-                    <button type="button" onclick="quickAddCard('${escapedTitle}')"
+                    <button type="button" data-list-action="add"
                             class="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/50 px-3 py-1.5 rounded-xl transition flex-1 text-left">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                         <span>Add a card</span>
                     </button>
-                    <button type="button" onclick="quickAddCard('${escapedTitle}')" 
+                    <button type="button" data-list-action="add"
                             class="text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-700/50 p-1.5 rounded-xl transition" title="Tambah kartu">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -933,12 +935,21 @@
                 </div>
             `;
 
+            col.querySelector('.column-name').textContent = listTitle;
+            col.querySelector('.sortable-list').dataset.columnVal = listTitle;
+            const actions = { rename: openRenameListModal, add: quickAddCard, delete: confirmDeleteList };
+            col.querySelectorAll('[data-list-action]').forEach(button => {
+                button.addEventListener('click', () => actions[button.dataset.listAction](listTitle));
+            });
             container.insertBefore(col, addListContainer);
             initSortable(col.querySelector('.sortable-list'));
         }
 
+        @php($canDragCards = !$todos->hasPages() && !request()->anyFilled(['search', 'status', 'priority', 'category']))
+        const canDragCards = @json($canDragCards);
+
         function initSortable(listEl) {
-            if (!listEl || typeof Sortable === 'undefined') return;
+            if (!listEl || typeof Sortable === 'undefined' || Sortable.get(listEl) || !canDragCards) return;
             new Sortable(listEl, {
                 group: 'kanban-cards',
                 animation: 200,
@@ -961,19 +972,20 @@
                             'Accept': 'application/json'
                         },
                         body: JSON.stringify({ category: colVal })
-                    }).then(() => {
+                    }).then(response => {
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        evt.item.dataset.category = colVal;
+                        if (evt.from.querySelector('.todo-card')) saveCardOrder(evt.from);
                         saveCardOrder(targetCol);
                         updateListCounts();
                     }).catch(err => {
                         console.error('Drag error:', err);
+                        window.alert('Kartu gagal dipindahkan.');
                         window.location.reload();
                     });
                 },
                 onUpdate: function (evt) {
                     saveCardOrder(evt.to);
-                },
-                onRemove: function (evt) {
-                    saveCardOrder(evt.from);
                 }
             });
         }
@@ -992,7 +1004,12 @@
                     'Accept': 'application/json'
                 },
                 body: JSON.stringify({ items })
-            }).catch(() => window.location.reload());
+            }).then(response => {
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            }).catch(() => {
+                window.alert('Urutan kartu gagal disimpan.');
+                window.location.reload();
+            });
         }
 
         function updateListCounts() {
@@ -1092,7 +1109,7 @@
             btnSubmitAddList?.addEventListener('click', () => {
                 const title = inputNewList.value.trim();
                 if (!title) return;
-                
+
                 // 1. Immediately create column card in DOM
                 createNewEmptyColumnDOM(title);
 
