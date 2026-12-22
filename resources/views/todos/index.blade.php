@@ -269,6 +269,7 @@
                     <label for="todo-image" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Gambar Card</label>
                     <input id="todo-image" type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#111827] px-4 py-2.5 text-sm text-slate-800 dark:text-white">
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">JPG, PNG, WebP maksimal 10 MB.</p>
+                    @include('todos.partials.image-preview', ['inputId' => 'todo-image'])
                 </div>
 
                 <div>
@@ -288,6 +289,8 @@
             </form>
         </div>
     </div>
+
+    @include('todos.partials.card-detail')
 
     <!-- Edit Task Modal -->
     <div id="edit-modal" class="fixed inset-0 z-50 hidden overflow-y-auto backdrop-blur-sm bg-black/50 p-4">
@@ -330,6 +333,7 @@
                             <label for="edit-todo-image" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Gambar Card</label>
                             <input id="edit-todo-image" type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#111827] px-4 py-2.5 text-sm text-slate-800 dark:text-white">
                             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Pilih gambar baru untuk mengganti gambar lama. Maksimal 10 MB.</p>
+                            @include('todos.partials.image-preview', ['inputId' => 'edit-todo-image'])
                         </div>
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Tenggat</label>
@@ -574,6 +578,55 @@
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
+
+        const cardDetail = document.getElementById('card-detail');
+        const cardBoard = document.getElementById('board-columns-container');
+        let detailCard;
+
+        function openCardDetail(card) {
+            detailCard = card;
+            const data = card.dataset;
+            const completed = data.completed === '1';
+            cardDetail.querySelector('[data-detail="status"]').dataset.completed = String(completed);
+            const values = {
+                title: data.title,
+                status: completed ? 'Selesai' : 'Belum selesai',
+                category: data.category || '—',
+                priority: data.priority || '—',
+                dueDate: data.dueDate || 'Tidak ada tenggat',
+                reminderAt: data.reminderAt?.replace('T', ' ') || 'Tidak ada pengingat',
+                description: data.description || 'Belum ada deskripsi.',
+            };
+            cardDetail.querySelectorAll('[data-detail]').forEach(field => {
+                field.textContent = values[field.dataset.detail];
+            });
+            const image = cardDetail.querySelector('[data-detail-image]');
+            const source = card.querySelector(':scope > div > img');
+            image.hidden = !source;
+            if (source) image.src = source.src;
+            else image.removeAttribute('src');
+
+            card.focus({ preventScroll: true });
+            cardDetail.showModal();
+        }
+
+        cardBoard.addEventListener('click', event => {
+            const card = event.target.closest('.todo-card');
+            if (!card || event.defaultPrevented || event.target.closest('button, a, form, input, select, textarea, label, summary, .no-drag, [data-no-drag]')) return;
+            openCardDetail(card);
+        });
+
+        cardBoard.addEventListener('keydown', event => {
+            if (!event.target.matches('.todo-card') || !['Enter', ' '].includes(event.key) || event.repeat) return;
+            event.preventDefault();
+            openCardDetail(event.target);
+        });
+
+        cardDetail.querySelector('[data-detail-edit]').addEventListener('click', () => {
+            cardDetail.close();
+            handleCardEditClick(detailCard);
+            document.getElementById('edit-todo-title').focus();
+        });
 
         // Direct Card Edit (Pencil button or from modal)
         function handleCardEditClick(btn) {
@@ -826,6 +879,36 @@
             });
         }
 
+        for (const id of ['todo-image', 'edit-todo-image']) {
+            const input = document.getElementById(id);
+            const preview = document.getElementById(`${id}-preview`);
+            const image = preview.querySelector('img');
+            let objectUrl;
+
+            const updatePreview = () => {
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+                objectUrl = undefined;
+                preview.hidden = true;
+                image.removeAttribute('src');
+
+                const file = input.files[0];
+                if (!file || file.size > 10 * 1024 * 1024 || !/\.(jpe?g|png|webp)$/i.test(file.name)) return;
+
+                objectUrl = URL.createObjectURL(file);
+                image.src = objectUrl;
+            };
+
+            image.addEventListener('load', () => { preview.hidden = false; });
+            image.addEventListener('error', () => { preview.hidden = true; });
+            input.addEventListener('change', updatePreview);
+        }
+
+        function resetCardImage(inputId) {
+            const input = document.getElementById(inputId);
+            input.value = '';
+            input.dispatchEvent(new Event('change'));
+        }
+
         // Full Edit Modal
         function openEditModal(id, title, description, category, dueDate, priority, reminderAt) {
             const modal = document.getElementById('edit-modal');
@@ -840,6 +923,7 @@
         }
 
         function closeEditModal() {
+            resetCardImage('edit-todo-image');
             document.getElementById('edit-modal').classList.add('hidden');
         }
 
@@ -855,6 +939,7 @@
         }
 
         function closeAddModal() {
+            resetCardImage('todo-image');
             const addModal = document.getElementById('add-modal');
             addModal.classList.add('hidden');
             addModal.classList.remove('flex');
