@@ -20,7 +20,7 @@
      data-due-date="{{ $todo->due_date?->format('Y-m-d') }}"
      data-priority="{{ $todo->priority }}"
      data-reminder-at="{{ $todo->reminder_at?->format('Y-m-d\TH:i') }}"
-     tabindex="0" aria-keyshortcuts="E D">
+     tabindex="0" aria-haspopup="dialog" aria-keyshortcuts="Enter Space E D">
 
     @if($todo->image_path)
         <div class="mb-2.5 overflow-hidden rounded-lg max-h-40 bg-slate-100 dark:bg-black/30">
