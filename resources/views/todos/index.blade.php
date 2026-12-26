@@ -582,6 +582,7 @@
         const cardDetail = document.getElementById('card-detail');
         const cardBoard = document.getElementById('board-columns-container');
         let detailCard;
+        let returnToDetailCard = null;
 
         function openCardDetail(card) {
             detailCard = card;
@@ -625,6 +626,7 @@
         cardDetail.querySelector('[data-detail-edit]').addEventListener('click', () => {
             cardDetail.close();
             handleCardEditClick(detailCard);
+            returnToDetailCard = detailCard;
             document.getElementById('edit-todo-title').focus();
         });
 
@@ -911,6 +913,7 @@
 
         // Full Edit Modal
         function openEditModal(id, title, description, category, dueDate, priority, reminderAt) {
+            returnToDetailCard = null;
             const modal = document.getElementById('edit-modal');
             const form = document.getElementById('edit-todo-form');
             form.action = `/todos/${id}`;
@@ -923,8 +926,15 @@
         }
 
         function closeEditModal() {
+            const modal = document.getElementById('edit-modal');
+            if (modal.classList.contains('hidden')) return;
+
+            const card = returnToDetailCard;
+            returnToDetailCard = null;
             resetCardImage('edit-todo-image');
-            document.getElementById('edit-modal').classList.add('hidden');
+            modal.classList.add('hidden');
+
+            if (card?.isConnected) openCardDetail(card);
         }
 
         // Add Card Modal
