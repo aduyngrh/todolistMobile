@@ -274,7 +274,10 @@
 
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Tanggal Tenggat</label>
-                    <input type="date" name="due_date"
+                    @if(request()->filled('planner_date'))
+                        <input type="hidden" name="source" value="planner">
+                    @endif
+                    <input type="date" name="due_date" value="{{ old('due_date', request()->string('planner_date')->toString()) }}" @required(request()->filled('planner_date'))
                            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#111827] px-4 py-2.5 text-sm text-slate-800 dark:text-white focus:border-indigo-500 focus:ring-0">
                 </div>
 
@@ -1234,6 +1237,8 @@
                     btnCancelAddList.click();
                 }
             });
+
+            if (document.querySelector('#add-todo input[name="source"][value="planner"]')) openAddModal();
 
             // Keyboard Shortcuts
             document.addEventListener('keydown', (e) => {

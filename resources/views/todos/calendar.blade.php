@@ -24,13 +24,20 @@
                     <div class="min-h-28 border-b border-r border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-950/30"></div>
                 @endfor
                 @for($day = 1; $day <= $monthDate->daysInMonth; $day++)
-                    @php $date = $monthDate->copy()->day($day); $dateKey = $date->format('Y-m-d'); @endphp
-                    <div class="min-h-28 border-b border-r border-gray-100 p-2 dark:border-gray-800">
-                        <span class="text-xs font-bold {{ $date->isToday() ? 'inline-flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-white' : 'text-gray-500' }}">{{ $day }}</span>
+                    @php
+                        $date = $monthDate->copy()->day($day);
+                        $dayTodos = $todos->get($date->toDateString(), collect());
+                        $plannerUrl = route('todos.planner', ['date' => $date->toDateString()]);
+                    @endphp
+                    <div class="min-w-0 border-b border-r border-gray-100 p-0.5 dark:border-gray-800 sm:p-2">
+                        <a href="{{ $plannerUrl }}" aria-label="Buka planner {{ $date->translatedFormat('d F Y') }}" class="inline-flex h-8 w-full items-center justify-center rounded-lg text-xs font-bold {{ $date->isToday() ? 'bg-indigo-600 text-white' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800' }}">{{ $day }}</a>
                         <div class="mt-2 space-y-1">
-                            @foreach($todos->get($dateKey, collect()) as $todo)
-                                <a href="{{ route('todos.index') }}" class="block truncate rounded-lg px-2 py-1 text-[11px] font-semibold {{ $todo->completed ? 'bg-emerald-100 text-emerald-700 line-through' : ($todo->priority === 'High' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700') }}" title="{{ $todo->title }}">{{ $todo->title }}</a>
+                            @foreach($dayTodos->take(2) as $todo)
+                                <a href="{{ $plannerUrl }}" class="block truncate rounded-lg px-2 py-1 text-[11px] font-semibold {{ $todo->completed ? 'bg-emerald-100 text-emerald-700 line-through' : ($todo->priority === 'High' ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700') }}" title="{{ $todo->title }}">{{ $todo->title }}</a>
                             @endforeach
+                            @if($dayTodos->count() > 2)
+                                <a href="{{ $plannerUrl }}" aria-label="{{ $dayTodos->count() - 2 }} tugas lainnya" class="block text-center text-xs font-bold text-indigo-700 dark:text-indigo-300">+{{ $dayTodos->count() - 2 }}<span class="hidden lg:inline"> tugas lainnya</span></a>
+                            @endif
                         </div>
                     </div>
                 @endfor
