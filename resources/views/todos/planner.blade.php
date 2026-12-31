@@ -19,13 +19,24 @@
                 <a href="{{ route('todos.planner', ['date' => $plannerDate->copy()->addDay()->toDateString()]) }}" class="rounded-lg px-3 py-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800" aria-label="Hari berikutnya">→</a>
             </div>
 
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <form method="GET" action="{{ route('todos.planner') }}" class="flex flex-wrap items-end gap-2">
+                    <div class="grid gap-1">
+                        <label for="planner-date" class="text-sm font-semibold dark:text-slate-200">Pilih tanggal</label>
+                        <input id="planner-date" type="date" name="date" value="{{ $plannerDate->toDateString() }}" required class="rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                    </div>
+                    <button class="rounded-xl bg-slate-200 px-4 py-2 text-sm font-bold dark:bg-slate-700 dark:text-white">Buka</button>
+                </form>
+                <a href="{{ route('todos.index', ['planner_date' => $plannerDate->toDateString()]) }}" class="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-bold text-white">+ Tambah tugas</a>
+            </div>
+
             @php
                 $completed = $todos->where('completed', true)->count();
                 $total = $todos->count();
                 $progress = $total ? (int) round(($completed / $total) * 100) : 0;
             @endphp
             <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
-                <div class="flex items-center justify-between text-sm font-bold text-gray-700 dark:text-gray-200"><span>Progress hari ini</span><span>{{ $completed }}/{{ $total }} selesai</span></div>
+                <div class="flex items-center justify-between text-sm font-bold text-gray-700 dark:text-gray-200"><span>Progres tanggal ini</span><span>{{ $completed }}/{{ $total }} selesai</span></div>
                 <div class="mt-3 h-3 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"><div class="h-full rounded-full bg-slate-700 transition-all" style="width: {{ $progress }}%"></div></div>
             </section>
 
@@ -52,7 +63,7 @@
                         </div>
                     </article>
                 @empty
-                    <div class="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-12 text-center text-sm font-semibold text-gray-500 dark:border-gray-700 dark:bg-gray-900">Belum ada tugas untuk tanggal ini.</div>
+                    <div class="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-12 text-center text-sm font-semibold text-gray-500 dark:border-gray-700 dark:bg-gray-900">Belum ada tugas untuk tanggal ini. Gunakan tombol Tambah tugas untuk mulai merencanakan.</div>
                 @endforelse
             </section>
         </div>

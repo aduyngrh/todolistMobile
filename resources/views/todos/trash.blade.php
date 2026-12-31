@@ -48,7 +48,14 @@
                         </div>
                     </div>
                 @empty
-                    <div class="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-12 text-center text-sm font-semibold text-gray-500 dark:border-gray-700 dark:bg-gray-900">Tempat sampah kosong.</div>
+                    <div class="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-12 text-center text-sm font-semibold text-gray-500 dark:border-gray-700 dark:bg-gray-900">
+                        @if(trim(request()->string('search')->toString()) !== '')
+                            <p>Tidak ada hasil untuk pencarian ini.</p>
+                            <a href="{{ route('todos.trash') }}" class="mt-3 inline-block text-indigo-700 underline dark:text-indigo-300">Hapus pencarian</a>
+                        @else
+                            <p>Tempat sampah kosong.</p>
+                        @endif
+                    </div>
                     @endforelse
                 </div>
                 @if($trashedTodos->hasPages())

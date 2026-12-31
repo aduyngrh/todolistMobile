@@ -51,7 +51,7 @@
                 </form>
             </div>
 
-            <form method="GET" action="{{ route('daily-notes.index') }}"
+            <form id="note-search-form" method="GET" action="{{ route('daily-notes.index') }}"
                 class="grid grid-cols-1 gap-3 rounded-2xl border border-amber-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:grid-cols-2 lg:grid-cols-3">
                 <label class="sm:col-span-2 lg:col-span-3">
                     <span class="mb-1 block text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Cari catatan</span>
@@ -70,14 +70,13 @@
                 </label>
                 <div class="flex items-end gap-2">
                     <button type="submit" class="rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-700">Terapkan</button>
-                    @if(request()->hasAny(['search', 'from_date', 'to_date']))
-                        <a href="{{ route('daily-notes.index') }}"
-                            class="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Reset</a>
-                    @endif
+                    <a href="{{ route('daily-notes.index') }}"
+                        class="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-bold text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">Reset</a>
                 </div>
             </form>
 
-            <div>
+            <p id="note-search-status" role="status" class="sr-only"></p>
+            <div id="note-search-results">
                 <div class="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 @forelse($notes as $note)
                         <article
@@ -128,7 +127,43 @@
             noteModal.classList.add('hidden');
             noteModal.classList.remove('flex');
         };
+        const createNoteUrl = noteForm.action;
+        const draftKey = 'daily-note-draft-{{ auth()->id() }}';
+        const draftFields = ['note_date', 'title', 'content'];
+        const defaultNoteDate = noteForm.elements.note_date.defaultValue;
+        const isNewNote = () => document.getElementById('note-method').value === 'POST';
+        try {
+            @if(session('note_created'))
+                localStorage.removeItem(draftKey);
+            @endif
+        } catch { /* Storage may be unavailable. */ }
+
+        noteForm.addEventListener('input', () => {
+            if (!isNewNote()) return;
+            const draft = Object.fromEntries(draftFields.map(field => [field, noteForm.elements[field].value]));
+            try {
+                if (draft.title.trim() || draft.content.trim()) localStorage.setItem(draftKey, JSON.stringify(draft));
+                else localStorage.removeItem(draftKey);
+            } catch { /* Keep the form usable without browser storage. */ }
+        });
+
         document.getElementById('open-note-form').addEventListener('click', () => {
+            noteForm.action = createNoteUrl;
+            document.getElementById('note-method').value = 'POST';
+            document.getElementById('note-modal-title').textContent = 'Catatan Daily';
+            document.getElementById('note-submit').textContent = 'Simpan';
+            noteForm.elements.note_date.value = defaultNoteDate;
+            noteForm.elements.title.value = '';
+            noteForm.elements.content.value = '';
+
+            try {
+                const draft = JSON.parse(localStorage.getItem(draftKey));
+                if (draft && window.confirm('Lanjutkan draf catatan yang tersimpan di browser ini?')) {
+                    for (const field of draftFields) {
+                        if (typeof draft[field] === 'string') noteForm.elements[field].value = draft[field];
+                    }
+                }
+            } catch { /* Ignore missing or unreadable browser storage. */ }
             noteModal.classList.remove('hidden');
             noteModal.classList.add('flex');
             noteForm.querySelector('input[name="title"]').focus();
@@ -138,7 +173,43 @@
         noteModal.addEventListener('click', (event) => {
             if (event.target === noteModal) closeNoteModal();
         });
-        document.querySelectorAll('.edit-note').forEach((button) => button.addEventListener('click', () => {
+        const searchForm = document.getElementById('note-search-form');
+        const searchInput = searchForm.elements.search;
+        const results = document.getElementById('note-search-results');
+        const searchStatus = document.getElementById('note-search-status');
+        let searchTimer;
+        let pendingSearch;
+
+        searchInput.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            pendingSearch?.abort();
+            const controller = new AbortController();
+            pendingSearch = controller;
+            searchTimer = setTimeout(async () => {
+                const url = new URL(searchForm.action);
+                for (const [key, value] of new FormData(searchForm)) {
+                    if (value.trim()) url.searchParams.set(key, value);
+                }
+                searchStatus.textContent = 'Mencari catatan…';
+                try {
+                    const response = await fetch(url, { signal: controller.signal });
+                    if (!response.ok || response.redirected) throw new Error('Pencarian gagal');
+                    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                    const nextResults = page.getElementById('note-search-results');
+                    if (controller.signal.aborted) return;
+                    if (!nextResults) throw new Error('Hasil tidak ditemukan');
+                    results.replaceChildren(...nextResults.childNodes);
+                    history.replaceState(history.state, '', url);
+                    searchStatus.textContent = results.querySelector('article') ? 'Hasil pencarian diperbarui.' : 'Tidak ada catatan yang cocok.';
+                } catch (error) {
+                    if (!controller.signal.aborted) searchStatus.textContent = 'Pencarian gagal. Coba tombol Terapkan.';
+                }
+            }, 300);
+        });
+
+        results.addEventListener('click', (event) => {
+            const button = event.target.closest('.edit-note');
+            if (!button) return;
             noteForm.action = `/daily-notes/${button.dataset.id}`;
             document.getElementById('note-method').value = 'PATCH';
             document.getElementById('note-modal-title').textContent = 'Edit Catatan Daily';
@@ -149,6 +220,6 @@
             noteModal.classList.remove('hidden');
             noteModal.classList.add('flex');
             document.getElementById('note-title').focus();
-        }));
+        });
     </script>
 </x-app-layout>

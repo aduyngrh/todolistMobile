@@ -59,6 +59,7 @@ class DailyNoteController extends Controller
         DailyNote::create($data);
 
         return redirect()->route('daily-notes.index')
+            ->with('note_created', true)
             ->with('success', 'Catatan berhasil ditambahkan.');
     }
 

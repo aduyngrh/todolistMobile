@@ -154,7 +154,10 @@ class TodoController extends Controller
             'priority' => $request->priority,
         ]);
 
-        return redirect()->route('todos.index')->with('success', 'Tugas berhasil ditambahkan.');
+        return ($request->input('source') === 'planner' && $request->filled('due_date')
+            ? redirect()->route('todos.planner', ['date' => Carbon::parse($request->due_date)->toDateString()])
+            : redirect()->route('todos.index'))
+            ->with('success', 'Tugas berhasil ditambahkan.');
     }
 
     /**
